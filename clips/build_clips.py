@@ -40,16 +40,24 @@ LOG_FIELDS = [
 ]
 
 # Plain screens. Each one is used twice in the comparison set.
+# The first six are the development half. The last six are the held-out half.
 SIMPLE = [
     IMAGES / "simple" / "agenda slide.png",
     IMAGES / "simple" / "empty dashboard.png",
-    IMAGES / "simple" / "empty-editor.png",
+    IMAGES / "simple" / "color bars.png",
     IMAGES / "simple" / "section divider.png",
     IMAGES / "simple" / "grid-desktop.png",
-    IMAGES / "simple" / "editor-desktop.png",
+    IMAGES / "simple" / "color squares.png",
+    IMAGES / "simple" / "resolution blocks.png",
+    IMAGES / "simple" / "splash dark.png",
+    IMAGES / "simple" / "white title.jpg",
+    IMAGES / "simple" / "rtl logo.jpg",
+    IMAGES / "simple" / "expert logo.png",
+    IMAGES / "simple" / "two colors.png",
 ]
 
-# Busier screens. These six stay out of the comparison mean.
+# Busier screens. These stay out of the comparison mean.
+# The first six are the development half. The last six are held out.
 MEDIUM = [
     IMAGES / "medium" / "analytics.png",
     IMAGES / "medium" / "blank-writer.png",
@@ -57,9 +65,16 @@ MEDIUM = [
     IMAGES / "medium" / "control-panel.png",
     IMAGES / "medium" / "file-manager.png",
     IMAGES / "medium" / "appearance.png",
+    IMAGES / "medium" / "piano-roll.png",
+    IMAGES / "medium" / "chess.png",
+    IMAGES / "medium" / "transit-map.png",
+    IMAGES / "medium" / "houses.png",
+    IMAGES / "medium" / "mountains.png",
+    IMAGES / "medium" / "icon-cards.png",
 ]
 
 # The short page someone has to read.
+# The first six are the development half. The last six are held out.
 DENSE = [
     IMAGES / "dense" / "article.png",
     IMAGES / "dense" / "code-editor.png",
@@ -67,27 +82,36 @@ DENSE = [
     IMAGES / "dense" / "spec-columns.png",
     IMAGES / "dense" / "spreadsheet.png",
     IMAGES / "dense" / "terminal-log.png",
+    IMAGES / "dense" / "questions.png",
+    IMAGES / "dense" / "score.png",
+    IMAGES / "dense" / "tyne-map.png",
+    IMAGES / "dense" / "periodic-table.png",
+    IMAGES / "dense" / "flowchart.png",
+    IMAGES / "dense" / "color-mazes.png",
 ]
 
 
-def pairs():
-    """Clips 01–06 match in order. 07–12 repeat the screens with the next page. 13–18 are the boundary."""
+def rotation(simple, medium, dense):
+    """Six matched clips, six shifted clips, then six boundary clips."""
     matched = []
     shifted = []
     boundary = []
     for index in range(6):
-        matched.append(("comparison", SIMPLE[index], DENSE[index]))
-        next_page = DENSE[(index + 1) % 6]
-        shifted.append(("comparison", SIMPLE[index], next_page))
-        boundary_page = DENSE[(index + 2) % 6]
-        boundary.append(("boundary", MEDIUM[index], boundary_page))
+        matched.append(("comparison", simple[index], dense[index]))
+        shifted.append(("comparison", simple[index], dense[(index + 1) % 6]))
+        boundary.append(("boundary", medium[index], dense[(index + 2) % 6]))
     return matched + shifted + boundary
 
 
+def pairs():
+    """Clips 01–18 keep the first rotation. Clips 19–36 repeat it on the held-out pictures."""
+    return rotation(SIMPLE[:6], MEDIUM[:6], DENSE[:6]) + rotation(SIMPLE[6:], MEDIUM[6:], DENSE[6:])
+
+
 def starts():
-    """Eighteen page starts, frames 180 through 700. The seed makes the draw repeatable."""
+    """Thirty-six page starts, frames 180 through 700. The first eighteen match the clips already built."""
     rng = random.Random(SEED)
-    return [rng.randint(180, 700) for _ in range(18)]
+    return [rng.randint(180, 700) for _ in range(36)]
 
 
 def run(args):
@@ -204,7 +228,7 @@ def read_log(log_path):
 
 
 def plan_clips(drawn):
-    """One pending row per picture pair, numbered 01 through 18."""
+    """One pending row per picture pair, numbered 01 through 36."""
     plan = []
     for number, (group, easy, dense) in enumerate(pairs(), start=1):
         missing = easy is None or dense is None

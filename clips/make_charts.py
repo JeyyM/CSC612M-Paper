@@ -1,7 +1,7 @@
-"""Draw the charts for the kernel clock and the CRF comparison.
+"""Draw the single-choice charts and store them.
 
 Reads clips/timing.csv, clips/decisions.csv, and clips/decisions_scenecut.csv.
-Writes one PNG per chart into reports.
+Writes into reports/single_choice so a rerun does not replace the zoned charts.
 """
 
 import csv
@@ -13,7 +13,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 CLIPS = Path(__file__).resolve().parent
-REPORTS = CLIPS.parent / "reports"
+REPORTS = CLIPS.parent / "reports" / "single_choice"
 
 ORDINARY = "#5c6570"
 COMPILER = "#2f5d8c"

@@ -1,19 +1,37 @@
 clip,group,easy,dense,start,hold,frames,bytes,status
 01,comparison,images\simple\agenda slide.png,images\dense\article.png,538,20,900,1100861,built
 02,comparison,images\simple\empty dashboard.png,images\dense\code-editor.png,418,20,900,508532,built
-03,comparison,images\simple\empty-editor.png,images\dense\rfc-body.png,223,20,900,640659,built
+03,comparison,images\simple\color bars.png,images\dense\rfc-body.png,223,20,900,595624,built
 04,comparison,images\simple\section divider.png,images\dense\spec-columns.png,443,20,900,851781,built
 05,comparison,images\simple\grid-desktop.png,images\dense\spreadsheet.png,517,20,900,756937,built
-06,comparison,images\simple\editor-desktop.png,images\dense\terminal-log.png,591,20,900,1234499,built
+06,comparison,images\simple\color squares.png,images\dense\terminal-log.png,591,20,900,726738,built
 07,comparison,images\simple\agenda slide.png,images\dense\code-editor.png,514,20,900,759150,built
 08,comparison,images\simple\empty dashboard.png,images\dense\rfc-body.png,545,20,900,776056,built
-09,comparison,images\simple\empty-editor.png,images\dense\spec-columns.png,439,20,900,560010,built
+09,comparison,images\simple\color bars.png,images\dense\spec-columns.png,439,20,900,514700,built
 10,comparison,images\simple\section divider.png,images\dense\spreadsheet.png,357,20,900,786431,built
 11,comparison,images\simple\grid-desktop.png,images\dense\terminal-log.png,350,20,900,1034242,built
-12,comparison,images\simple\editor-desktop.png,images\dense\article.png,582,20,900,1178185,built
+12,comparison,images\simple\color squares.png,images\dense\article.png,582,20,900,671636,built
 13,boundary,images\medium\analytics.png,images\dense\rfc-body.png,644,20,900,1004400,built
 14,boundary,images\medium\blank-writer.png,images\dense\spec-columns.png,182,20,900,770168,built
 15,boundary,images\medium\board.png,images\dense\spreadsheet.png,481,20,900,1490303,built
 16,boundary,images\medium\control-panel.png,images\dense\terminal-log.png,515,20,900,2121382,built
 17,boundary,images\medium\file-manager.png,images\dense\article.png,631,20,900,2049948,built
 18,boundary,images\medium\appearance.png,images\dense\code-editor.png,354,20,900,1963138,built
+19,comparison,images\simple\resolution blocks.png,images\dense\questions.png,376,20,900,993440,built
+20,comparison,images\simple\splash dark.png,images\dense\score.png,533,20,900,995622,built
+21,comparison,images\simple\white title.jpg,images\dense\tyne-map.png,477,20,900,1185932,built
+22,comparison,images\simple\rtl logo.jpg,images\dense\periodic-table.png,486,20,900,1352231,built
+23,comparison,images\simple\expert logo.png,images\dense\flowchart.png,290,20,900,586666,built
+24,comparison,images\simple\two colors.png,images\dense\color-mazes.png,274,20,900,486623,built
+25,comparison,images\simple\resolution blocks.png,images\dense\score.png,240,20,900,967011,built
+26,comparison,images\simple\splash dark.png,images\dense\tyne-map.png,267,20,900,876810,built
+27,comparison,images\simple\white title.jpg,images\dense\periodic-table.png,452,20,900,1624247,built
+28,comparison,images\simple\rtl logo.jpg,images\dense\flowchart.png,506,20,900,481266,built
+29,comparison,images\simple\expert logo.png,images\dense\color-mazes.png,583,20,900,645140,built
+30,comparison,images\simple\two colors.png,images\dense\questions.png,482,20,900,1007979,built
+31,boundary,images\medium\piano-roll.png,images\dense\tyne-map.png,239,20,900,2039982,built
+32,boundary,images\medium\chess.png,images\dense\periodic-table.png,645,20,900,2598784,built
+33,boundary,images\medium\transit-map.png,images\dense\flowchart.png,575,20,900,1798604,built
+34,boundary,images\medium\houses.png,images\dense\color-mazes.png,319,20,900,2592649,built
+35,boundary,images\medium\mountains.png,images\dense\questions.png,584,20,900,2020444,built
+36,boundary,images\medium\icon-cards.png,images\dense\score.png,220,20,900,2425808,built
