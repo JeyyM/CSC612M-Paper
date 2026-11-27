@@ -1,0 +1,11 @@
+24 comparison clips, scene-cut off. Means of the 16x16 squares.
+pixel_change is the sum of absolute differences in a square.
+contrast_drop is original stroke contrast minus compressed stroke contrast.
+
+Spaced-frame file, 22 clips
+  opening: pixel change 128.0, contrast drop 15.1
+  page: pixel change 493.0, contrast drop 124.6
+
+Page-frame file, 24 clips
+  opening: pixel change 93.7, contrast drop 7.9
+  page: pixel change 313.2, contrast drop 61.9
