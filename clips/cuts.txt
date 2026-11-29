@@ -123,3 +123,129 @@ mismatches 0
 brightness_ordinary_c 354 374
 brightness_compiler_c 354 374
 brightness_avx2 354 374
+
+clip 19
+pairs 899
+mismatches 0
+brightness_ordinary_c 376 396
+brightness_compiler_c 376 396
+brightness_avx2 376 396
+
+clip 20
+pairs 899
+mismatches 0
+brightness_ordinary_c 533 553
+brightness_compiler_c 533 553
+brightness_avx2 533 553
+
+clip 21
+pairs 899
+mismatches 0
+brightness_ordinary_c 477 497
+brightness_compiler_c 477 497
+brightness_avx2 477 497
+
+clip 22
+pairs 899
+mismatches 0
+brightness_ordinary_c 486 506
+brightness_compiler_c 486 506
+brightness_avx2 486 506
+
+clip 23
+pairs 899
+mismatches 0
+brightness_ordinary_c 290 310
+brightness_compiler_c 290 310
+brightness_avx2 290 310
+
+clip 24
+pairs 899
+mismatches 0
+brightness_ordinary_c 274 294
+brightness_compiler_c 274 294
+brightness_avx2 274 294
+
+clip 25
+pairs 899
+mismatches 0
+brightness_ordinary_c 240 260
+brightness_compiler_c 240 260
+brightness_avx2 240 260
+
+clip 26
+pairs 899
+mismatches 0
+brightness_ordinary_c 267 287
+brightness_compiler_c 267 287
+brightness_avx2 267 287
+
+clip 27
+pairs 899
+mismatches 0
+brightness_ordinary_c 452 472
+brightness_compiler_c 452 472
+brightness_avx2 452 472
+
+clip 28
+pairs 899
+mismatches 0
+brightness_ordinary_c 506 526
+brightness_compiler_c 506 526
+brightness_avx2 506 526
+
+clip 29
+pairs 899
+mismatches 0
+brightness_ordinary_c 583 603
+brightness_compiler_c 583 603
+brightness_avx2 583 603
+
+clip 30
+pairs 899
+mismatches 0
+brightness_ordinary_c 482 502
+brightness_compiler_c 482 502
+brightness_avx2 482 502
+
+clip 31
+pairs 899
+mismatches 0
+brightness_ordinary_c 239 259
+brightness_compiler_c 239 259
+brightness_avx2 239 259
+
+clip 32
+pairs 899
+mismatches 0
+brightness_ordinary_c 645 665
+brightness_compiler_c 645 665
+brightness_avx2 645 665
+
+clip 33
+pairs 899
+mismatches 0
+brightness_ordinary_c 575 595
+brightness_compiler_c 575 595
+brightness_avx2 575 595
+
+clip 34
+pairs 899
+mismatches 0
+brightness_ordinary_c 319 339
+brightness_compiler_c 319 339
+brightness_avx2 319 339
+
+clip 35
+pairs 899
+mismatches 0
+brightness_ordinary_c 584 604
+brightness_compiler_c 584 604
+brightness_avx2 584 604
+
+clip 36
+pairs 899
+mismatches 0
+brightness_ordinary_c 220 240
+brightness_compiler_c 220 240
+brightness_avx2 220 240

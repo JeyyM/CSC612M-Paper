@@ -1,12 +1,12 @@
-Clips 01 through 18. Each clip is 1920x1080, 900 frames, 899 pairs.
+36 clips. Each clip is 1920x1080, 900 frames, 899 pairs.
 brightness_ordinary_c: src/brightness_c.c, compiled -O2 with the vectorizer off.
 brightness_compiler_c: the same source, compiled -O2 -mavx2 with the vectorizer on. GCC widened the bytes. It did not emit the SAD instruction.
 brightness_avx2: src/brightness_avx2.asm, assembled with nasm -f win64, 32 bytes per vpsadbw. The clock covers the sum only, after frames are in memory.
 One row per kernel per clip. Five passes each. The table keeps the median, and the runs are sorted.
 Speedup is within that clip. Ordinary C is 1.0000.
-Speedup, compiler against plain, mean of the 18 clips: 2.40x.
-Speedup, AVX2 against compiler, mean of the 18 clips: 5.15x.
-Speedup, AVX2 against plain, mean of the 18 clips: 12.35x.
+Speedup, compiler against plain, mean of the 36 clips: 2.39x.
+Speedup, AVX2 against compiler, mean of the 36 clips: 4.98x.
+Speedup, AVX2 against plain, mean of the 36 clips: 11.92x.
 Encoding time is not in this table.
 Kernel check, one line per clip:
 01 pairs 899 mismatches 0 pixels 2073600
@@ -27,4 +27,22 @@ Kernel check, one line per clip:
 16 pairs 899 mismatches 0 pixels 2073600
 17 pairs 899 mismatches 0 pixels 2073600
 18 pairs 899 mismatches 0 pixels 2073600
+19 pairs 899 mismatches 0 pixels 2073600
+20 pairs 899 mismatches 0 pixels 2073600
+21 pairs 899 mismatches 0 pixels 2073600
+22 pairs 899 mismatches 0 pixels 2073600
+23 pairs 899 mismatches 0 pixels 2073600
+24 pairs 899 mismatches 0 pixels 2073600
+25 pairs 899 mismatches 0 pixels 2073600
+26 pairs 899 mismatches 0 pixels 2073600
+27 pairs 899 mismatches 0 pixels 2073600
+28 pairs 899 mismatches 0 pixels 2073600
+29 pairs 899 mismatches 0 pixels 2073600
+30 pairs 899 mismatches 0 pixels 2073600
+31 pairs 899 mismatches 0 pixels 2073600
+32 pairs 899 mismatches 0 pixels 2073600
+33 pairs 899 mismatches 0 pixels 2073600
+34 pairs 899 mismatches 0 pixels 2073600
+35 pairs 899 mismatches 0 pixels 2073600
+36 pairs 899 mismatches 0 pixels 2073600
 Cut lists, one per kernel: clips/cuts.txt.
