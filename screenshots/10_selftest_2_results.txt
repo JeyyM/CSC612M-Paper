@@ -1,0 +1,16 @@
+Clip 01.
+Frame size: 1920 by 1080.
+Squares: 120 by 67, 8040 squares. They do not overlap.
+The bottom 8 rows are left out.
+Ordinary C, optimized C, and AVX2 agree.
+contrast.csv was not written.
+
+Harsher file, CRF 36, opening: mean pixel change 105.36, mean contrast drop 25.70
+Harsher file, CRF 36, page: mean pixel change 493.26, mean contrast drop 104.53
+Lighter file, CRF 31, opening: mean pixel change 68.32, mean contrast drop 13.28
+Lighter file, CRF 31, page: mean pixel change 268.22, mean contrast drop 57.36
+
+Red square map: 01_contrast.png
+Red marks on the frames: 01_marks.png
+Red marks on the page letters: 01_letters.png
+Red means the square lost contrast.
