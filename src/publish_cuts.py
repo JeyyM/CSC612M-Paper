@@ -4,6 +4,7 @@ Inputs gray frames from FFMPEG. Each block in the file names its clip.
 """
 
 import subprocess
+import sys
 import threading
 from pathlib import Path
 
@@ -87,15 +88,18 @@ def read_pipe(pipe, pieces):
 
 
 def clip_paths():
-    """The eighteen lossless clips, in order."""
+    """The lossless clips, in order."""
     paths = sorted(CLIPS.glob("[0-9][0-9].mkv"))
-    if len(paths) != 18:
-        raise SystemExit(f"expected 18 clips, found {len(paths)}")
+    if not paths:
+        raise SystemExit("no clips found")
     return paths
 
 
-def cuts_for(clip):
-    """Turn one clip into gray frames and return the three cut lists."""
+def cuts_for(clip, method=None):
+    """Turn one clip into gray frames and return the cut list. method runs one build."""
+    command = [str(CUT_FINDER), "1920", "1080"]
+    if method:
+        command.append(method)
     ffmpeg = subprocess.Popen(
         [
             str(FFMPEG), "-hide_banner", "-loglevel", "error",
@@ -105,7 +109,7 @@ def cuts_for(clip):
         stdout=subprocess.PIPE,
     )
     cut_finder = subprocess.Popen(
-        [str(CUT_FINDER), "1920", "1080"],
+        command,
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
@@ -134,7 +138,50 @@ def cuts_for(clip):
     return "clip " + clip.stem + "\n" + "\n".join(shown) + "\n"
 
 
+def run_all(stem):
+    """Run the three builds one at a time. clips/cuts.txt is not rewritten."""
+    stem = stem.zfill(2)
+    print(f"Clip {stem}. One kernel at a time. cuts.txt is not rewritten.", flush=True)
+    for method in ("ordinary", "compiler", "avx2"):
+        run_one(stem, method)
+
+
+def run_one(stem, method):
+    """Run one build on one clip. clips/cuts.txt is not rewritten."""
+    labels = {
+        "ordinary": "Ordinary C",
+        "compiler": "Optimized C",
+        "avx2": "AVX2",
+    }
+    stem = stem.zfill(2)
+    clip = CLIPS / f"{stem}.mkv"
+    if not clip.exists():
+        raise SystemExit(f"no clip {stem}")
+    compile_cut_finder()
+    print(f"{labels[method]} on clip {stem}.", flush=True)
+    block = cuts_for(clip, method)
+    lines = []
+    for line in block.splitlines():
+        if line.startswith("seconds "):
+            lines.append(f"sum {line.split()[1]} s")
+        else:
+            lines.append(line)
+    print("\n".join(lines), end="\n")
+
+
 def main():
+    args = sys.argv[1:]
+    methods = {"--ordinary": "ordinary", "--compiler": "compiler", "--avx2": "avx2"}
+    if args[:1] == ["--clip"] and len(args) == 2:
+        run_all(args[1])
+        return
+    if args[:1] == ["--clip"] and len(args) == 3 and args[2] in methods:
+        run_one(args[1], methods[args[2]])
+        return
+    if args:
+        raise SystemExit(
+            "usage: publish_cuts.py [--clip 01] [--clip 01 --ordinary|--compiler|--avx2]"
+        )
     compile_cut_finder()
     blocks = []
     for clip in clip_paths():

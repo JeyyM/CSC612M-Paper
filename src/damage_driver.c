@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <windows.h>
 
 void damage_ordinary_c(const uint8_t *orig, const uint8_t *comp,
                        int width, int height,
@@ -149,6 +150,50 @@ static int selftest(void) {
     return run_pair(orig, comp, width, height, "selftest");
 }
 
+/* One build. The frames are already loaded. Nothing is written. */
+static int run_one(const char *method, const uint8_t *orig, const uint8_t *comp,
+                   int width, int height) {
+    int blocks = (width >> 4) * (height >> 4);
+    uint32_t *change = calloc((size_t)blocks, sizeof(uint32_t));
+    int32_t *drop = calloc((size_t)blocks, sizeof(int32_t));
+    LARGE_INTEGER ticks_per_second;
+    LARGE_INTEGER start;
+    LARGE_INTEGER end;
+    int64_t total = 0;
+    int index;
+    double seconds;
+
+    if (!change || !drop) {
+        fprintf(stderr, "out of memory\n");
+        return 1;
+    }
+    QueryPerformanceFrequency(&ticks_per_second);
+    QueryPerformanceCounter(&start);
+    if (strcmp(method, "ordinary") == 0) {
+        damage_ordinary_c(orig, comp, width, height, change, drop);
+    } else if (strcmp(method, "compiler") == 0) {
+        damage_compiler_c(orig, comp, width, height, change, drop);
+    } else if (strcmp(method, "avx2") == 0) {
+        damage_avx2(orig, comp, width, height, change, drop);
+    } else {
+        fprintf(stderr, "usage: damage_run --one ordinary|compiler|avx2 orig.raw comp.raw width height\n");
+        free(change);
+        free(drop);
+        return 2;
+    }
+    QueryPerformanceCounter(&end);
+    seconds = (double)(end.QuadPart - start.QuadPart) / (double)ticks_per_second.QuadPart;
+    for (index = 0; index < blocks; index++) {
+        total += drop[index];
+    }
+    printf("squares %d\n", blocks);
+    printf("seconds %.6f\n", seconds);
+    printf("mean_drop %.2f\n", (double)total / (double)blocks);
+    free(change);
+    free(drop);
+    return 0;
+}
+
 int main(int argc, char **argv) {
     int width, height;
     size_t bytes;
@@ -159,6 +204,20 @@ int main(int argc, char **argv) {
     if (argc == 2 && strcmp(argv[1], "--selftest") == 0) {
         status = selftest();
         printf("%s\n", status == 0 ? "selftest ok" : "selftest failed");
+        return status;
+    }
+    if (argc == 7 && strcmp(argv[1], "--one") == 0) {
+        width = atoi(argv[5]);
+        height = atoi(argv[6]);
+        bytes = (size_t)width * (size_t)height;
+        orig = load_raw(argv[3], bytes);
+        comp = load_raw(argv[4], bytes);
+        if (!orig || !comp) {
+            return 1;
+        }
+        status = run_one(argv[2], orig, comp, width, height);
+        free(orig);
+        free(comp);
         return status;
     }
     if (argc != 6) {

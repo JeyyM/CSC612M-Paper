@@ -5,6 +5,7 @@ gets one row per kernel per clip, and it is rewritten after each clip.
 """
 
 import subprocess
+import sys
 import threading
 from pathlib import Path
 
@@ -88,10 +89,10 @@ def compile_clock():
 
 
 def timing_clips():
-    """The eighteen lossless clips, in clip order."""
+    """The lossless clips, in clip order."""
     clips = sorted(CLIPS.glob("[0-9][0-9].mkv"))
-    if len(clips) != 18:
-        raise SystemExit(f"expected 18 clips, found {len(clips)}")
+    if not clips:
+        raise SystemExit("no clips found")
     return clips
 
 
@@ -233,16 +234,17 @@ def write_timing_note(checks, rows):
     compiler = [float(row["speedup_vs_ordinary"]) for row in rows if row["method"] == "brightness_compiler_c"]
     avx_vs_compiler = [float(row["speedup_vs_compiler"]) for row in rows if row["method"] == "brightness_avx2"]
     avx_vs_ordinary = [float(row["speedup_vs_ordinary"]) for row in rows if row["method"] == "brightness_avx2"]
+    count = len({row["clip"] for row in rows})
     lines = [
-        "Clips 01 through 18. Each clip is 1920x1080, 900 frames, 899 pairs.",
+        f"{count} clips. Each clip is 1920x1080, 900 frames, 899 pairs.",
         "brightness_ordinary_c: src/brightness_c.c, compiled -O2 with the vectorizer off.",
         "brightness_compiler_c: the same source, compiled -O2 -mavx2 with the vectorizer on. GCC widened the bytes. It did not emit the SAD instruction.",
         "brightness_avx2: src/brightness_avx2.asm, assembled with nasm -f win64, 32 bytes per vpsadbw. The clock covers the sum only, after frames are in memory.",
         "One row per kernel per clip. Five passes each. The table keeps the median, and the runs are sorted.",
         "Speedup is within that clip. Ordinary C is 1.0000.",
-        f"Speedup, compiler against plain, mean of the 18 clips: {mean(compiler):.2f}x.",
-        f"Speedup, AVX2 against compiler, mean of the 18 clips: {mean(avx_vs_compiler):.2f}x.",
-        f"Speedup, AVX2 against plain, mean of the 18 clips: {mean(avx_vs_ordinary):.2f}x.",
+        f"Speedup, compiler against plain, mean of the {count} clips: {mean(compiler):.2f}x.",
+        f"Speedup, AVX2 against compiler, mean of the {count} clips: {mean(avx_vs_compiler):.2f}x.",
+        f"Speedup, AVX2 against plain, mean of the {count} clips: {mean(avx_vs_ordinary):.2f}x.",
         "Encoding time is not in this table.",
         "Kernel check, one line per clip:",
     ]
@@ -255,8 +257,36 @@ def write_timing_note(checks, rows):
     return note
 
 
+def one_clip(stem):
+    """Time one clip and print the three builds. The saved timing sheet stays as it is."""
+    stem = stem.zfill(2)
+    clip = CLIPS / f"{stem}.mkv"
+    if not clip.exists():
+        raise SystemExit(f"no clip {clip.name}")
+    compile_clock()
+    print(f"one clip {stem}. The timing sheet is not changed.", flush=True)
+    report = run_clock(clip)
+    check_line, rows = read_clock_report(report)
+    if check_line is None:
+        raise SystemExit("the clock did not print a pairs line")
+    print("check", " ".join(check_line), flush=True)
+    for row in rows_for_clip(stem, rows):
+        print(
+            f"{row['method']}  median {row['median_s']} s  "
+            f"speedup vs ordinary {row['speedup_vs_ordinary']}",
+            flush=True,
+        )
+
+
 # Build the clock, time every clip, and save the table as each clip finishes.
+# python src/time_table.py --clip 01 times one clip and does not write the sheet.
 def main():
+    args = sys.argv[1:]
+    if args[:1] == ["--clip"] and len(args) == 2:
+        one_clip(args[1])
+        return
+    if args:
+        raise SystemExit("usage: time_table.py [--clip 01]")
     compile_clock()
     clips = timing_clips()
     finished = []
