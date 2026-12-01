@@ -1,7 +1,13 @@
-"""
-Picks a Compression Rate Factor (CRF) for each clip.
-Uses Video Multi-Method Assessment Fusion (VMAF) to score the frames and picks the 
-CRF that maximizes the VMAF score.
+"""Run the whole experiment, from the stills through the charts.
+
+1. build_clips.py builds any lossless clip that is not already marked built.
+2. This file chooses a CRF for each built clip: the highest CRF whose eight
+   frames still score at least 90.
+3. run_scenecut_on.py repeats that choice with scene-cut left on.
+4. encode_zones.py writes the zoned file from the two chosen strengths.
+5. publish_cuts.py and time_table.py run the three brightness builds.
+6. damage_map.py and present_pages.py score the contrast grid.
+7. make_zone_charts.py and make_charts.py draw the pictures.
 """
 
 import csv
@@ -425,7 +431,13 @@ def decision_row(meta, crossings, quiet_share, votes, rows):
     return record
 
 
-def main():
+def run_stage(script):
+    """Run one of the other scripts to the end. Stop the pipeline if it fails."""
+    print(f"stage {script.relative_to(ROOT)}", flush=True)
+    subprocess.run([sys.executable, str(script)], check=True, cwd=ROOT)
+
+
+def choose_crfs():
     compile_cut_finder()
     drawn = random_frames()
     print("random frames", drawn, flush=True)
@@ -449,6 +461,19 @@ def main():
         decisions.append(decision_row(meta, crossings, quiet_share, votes, rows))
         write_csv(decisions_path, decisions)  # save after every clip in case it crashes
         print("clip", name, "done", flush=True)
+
+
+def main():
+    run_stage(CLIPS / "build_clips.py")
+    choose_crfs()
+    run_stage(CLIPS / "run_scenecut_on.py")
+    run_stage(CLIPS / "zones" / "encode_zones.py")
+    run_stage(ROOT / "src" / "publish_cuts.py")
+    run_stage(ROOT / "src" / "time_table.py")
+    run_stage(CLIPS / "damage_map.py")
+    run_stage(CLIPS / "present_pages.py")
+    run_stage(CLIPS / "zones" / "make_zone_charts.py")
+    run_stage(CLIPS / "make_charts.py")
 
 
 if __name__ == "__main__":
