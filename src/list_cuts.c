@@ -3,8 +3,10 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <io.h>
 #include <fcntl.h>
+#include <windows.h>
 
 uint64_t brightness_ordinary_c(const uint8_t *first, const uint8_t *second, size_t pixel_count);
 uint64_t brightness_compiler_c(const uint8_t *first, const uint8_t *second, size_t pixel_count);
@@ -34,6 +36,30 @@ static void mark_cut(int *cuts, int *count, int *in_a_run, int frame, int above)
 
     cuts[*count] = frame;
     *count += 1;
+}
+
+/* Keep one frame for the timed pass. The clock starts after the read has finished. */
+static int keep_frame(uint8_t ***frames, int *count, int *capacity, const uint8_t *frame, size_t pixel_count) {
+    uint8_t **grown;
+    uint8_t *copy;
+
+    if (*count == *capacity) {
+        int next_capacity = *capacity == 0 ? 8 : *capacity * 2;
+        grown = (uint8_t **)realloc(*frames, (size_t)next_capacity * sizeof(uint8_t *));
+        if (!grown) {
+            return 0;
+        }
+        *frames = grown;
+        *capacity = next_capacity;
+    }
+    copy = (uint8_t *)malloc(pixel_count);
+    if (!copy) {
+        return 0;
+    }
+    memcpy(copy, frame, pixel_count);
+    (*frames)[*count] = copy;
+    *count += 1;
+    return 1;
 }
 
 /* Prints the frames found by a method such as
@@ -80,9 +106,28 @@ int main(int argument_count, char **arguments) {
     int compiler_in_a_run = 0;
     int assembly_in_a_run = 0;
 
+    /* 0 runs all three. 1, 2, and 3 run one build. */
+    int which = 0;
+    LARGE_INTEGER ticks_per_second;
+    double kernel_seconds = 0;
+    uint8_t **kept_frames = NULL;
+    int kept_count = 0;
+    int kept_capacity = 0;
+
     // to make sure width and height are provided
-    if (argument_count != 3) {
-        fprintf(stderr, "usage: list_cuts width height < gray\n");
+    if (argument_count == 4) {
+        if (strcmp(arguments[3], "ordinary") == 0) {
+            which = 1;
+        } else if (strcmp(arguments[3], "compiler") == 0) {
+            which = 2;
+        } else if (strcmp(arguments[3], "avx2") == 0) {
+            which = 3;
+        } else {
+            fprintf(stderr, "usage: list_cuts width height [ordinary|compiler|avx2] < gray\n");
+            return 2;
+        }
+    } else if (argument_count != 3) {
+        fprintf(stderr, "usage: list_cuts width height [ordinary|compiler|avx2] < gray\n");
         return 2;
     }
 
@@ -97,6 +142,7 @@ int main(int argument_count, char **arguments) {
     // how many pixels are in the frame
     pixel_count = (size_t)width * (size_t)height;
     cut_line = 2 * pixel_count;
+    QueryPerformanceFrequency(&ticks_per_second);
 
     // makes windows receive the videos as the bytes they are from FFMPEG
     // rather than turning it into text
@@ -115,29 +161,44 @@ int main(int argument_count, char **arguments) {
         fprintf(stderr, "need at least one frame\n");
         return 2;
     }
+    if (which != 0 && !keep_frame(&kept_frames, &kept_count, &kept_capacity, previous_frame, pixel_count)) {
+        fprintf(stderr, "out of memory\n");
+        return 2;
+    }
 
     /* Each pass reads one new frame and compares it with the frame before it. */
     while (fread(current_frame, 1, pixel_count, stdin) == pixel_count) {
-        /* Absolute brightness change of this pair, from each kernel. */
-        uint64_t ordinary_sum = brightness_ordinary_c(previous_frame, current_frame, pixel_count);
-        uint64_t compiler_sum = brightness_compiler_c(previous_frame, current_frame, pixel_count);
-        uint64_t assembly_sum = brightness_avx2(previous_frame, current_frame, pixel_count);
+        /* Absolute brightness change of this pair, from each kernel that this run asked for. */
+        uint64_t ordinary_sum = 0;
+        uint64_t compiler_sum = 0;
+        uint64_t assembly_sum = 0;
         uint8_t *held_frame; // for holding the address of the frame to be swapped later
         frame++;
 
-        /* The three kernels should return the same sum. */
-        if (ordinary_sum != compiler_sum || ordinary_sum != assembly_sum) {
-            mismatches++;
-        }
+        if (which != 0) {
+            if (!keep_frame(&kept_frames, &kept_count, &kept_capacity, current_frame, pixel_count)) {
+                fprintf(stderr, "out of memory\n");
+                return 2;
+            }
+        } else {
+            ordinary_sum = brightness_ordinary_c(previous_frame, current_frame, pixel_count);
+            compiler_sum = brightness_compiler_c(previous_frame, current_frame, pixel_count);
+            assembly_sum = brightness_avx2(previous_frame, current_frame, pixel_count);
 
-        /* Store the frame number when a cut is detected */
-        mark_cut(ordinary_cuts, &ordinary_count, &ordinary_in_a_run, frame, ordinary_sum > cut_line);
-        mark_cut(compiler_cuts, &compiler_count, &compiler_in_a_run, frame, compiler_sum > cut_line);
-        mark_cut(assembly_cuts, &assembly_count, &assembly_in_a_run, frame, assembly_sum > cut_line);
+            /* The three kernels should return the same sum. */
+            if (ordinary_sum != compiler_sum || ordinary_sum != assembly_sum) {
+                mismatches++;
+            }
 
-        /* A pair at or below the line is quiet. run_system.py turns this into easy_below_2. */
-        if (assembly_sum <= cut_line) {
-            quiet++;
+            /* Store the frame number when a cut is detected */
+            mark_cut(ordinary_cuts, &ordinary_count, &ordinary_in_a_run, frame, ordinary_sum > cut_line);
+            mark_cut(compiler_cuts, &compiler_count, &compiler_in_a_run, frame, compiler_sum > cut_line);
+            mark_cut(assembly_cuts, &assembly_count, &assembly_in_a_run, frame, assembly_sum > cut_line);
+
+            /* A pair at or below the line is quiet. run_system.py turns this into easy_below_2. */
+            if (assembly_sum <= cut_line) {
+                quiet++;
+            }
         }
 
         /* The frame just read becomes the previous frame. */
@@ -146,14 +207,68 @@ int main(int argument_count, char **arguments) {
         current_frame = held_frame;
     }
 
+    /* One build: the frames are already in memory, then one clock covers the sum. */
+    if (which != 0) {
+        uint64_t (*function)(const uint8_t *, const uint8_t *, size_t);
+        int *cuts;
+        int *cut_count;
+        int *in_a_run;
+        LARGE_INTEGER start;
+        LARGE_INTEGER end;
+        int index;
+
+        if (which == 1) {
+            function = brightness_ordinary_c;
+            cuts = ordinary_cuts;
+            cut_count = &ordinary_count;
+            in_a_run = &ordinary_in_a_run;
+        } else if (which == 2) {
+            function = brightness_compiler_c;
+            cuts = compiler_cuts;
+            cut_count = &compiler_count;
+            in_a_run = &compiler_in_a_run;
+        } else {
+            function = brightness_avx2;
+            cuts = assembly_cuts;
+            cut_count = &assembly_count;
+            in_a_run = &assembly_in_a_run;
+        }
+
+        QueryPerformanceCounter(&start);
+        for (index = 1; index < kept_count; index++) {
+            uint64_t sum = function(kept_frames[index - 1], kept_frames[index], pixel_count);
+            mark_cut(cuts, cut_count, in_a_run, index, sum > cut_line);
+            if (sum <= cut_line) {
+                quiet++;
+            }
+        }
+        QueryPerformanceCounter(&end);
+        kernel_seconds = (double)(end.QuadPart - start.QuadPart) / (double)ticks_per_second.QuadPart;
+        frame = kept_count > 0 ? kept_count - 1 : 0;
+    }
+
     /* pairs and mismatches are separate rows. quiet is for run_system.py. */
     printf("pairs %d\n", frame);
-    printf("mismatches %d\n", mismatches);
+    if (which == 0) {
+        printf("mismatches %d\n", mismatches);
+    } else {
+        printf("seconds %.3f\n", kernel_seconds);
+    }
     printf("quiet %d\n", quiet);
-    print_cuts("brightness_ordinary_c", ordinary_cuts, ordinary_count);
-    print_cuts("brightness_compiler_c", compiler_cuts, compiler_count);
-    print_cuts("brightness_avx2", assembly_cuts, assembly_count);
+    if (which == 0 || which == 1) {
+        print_cuts("brightness_ordinary_c", ordinary_cuts, ordinary_count);
+    }
+    if (which == 0 || which == 2) {
+        print_cuts("brightness_compiler_c", compiler_cuts, compiler_count);
+    }
+    if (which == 0 || which == 3) {
+        print_cuts("brightness_avx2", assembly_cuts, assembly_count);
+    }
 
+    for (frame = 0; frame < kept_count; frame++) {
+        free(kept_frames[frame]);
+    }
+    free(kept_frames);
     free(previous_frame);
     free(current_frame);
     /* 0 when the three sums agreed on every pair. */
